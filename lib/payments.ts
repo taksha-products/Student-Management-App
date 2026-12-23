@@ -41,12 +41,13 @@ export const createSchoolPaymentIntent = async (
 
 export const createPaymentOrder = async (
   feePaymentId: string,
-  amount: number
+  amount: number,
+  feeType: "school" | "transport" = "school"
 ): Promise<CreateOrderResponse> => {
   return apiRequest<CreateOrderResponse>("/api/payments/create-order", {
     method: "POST",
     body: {
-      feeType: "school",
+      feeType,
       feePaymentId,
       amount
     }
@@ -58,12 +59,14 @@ export const verifyPayment = async (params: {
   razorpayPaymentId: string;
   razorpaySignature: string;
   feePaymentId: string;
+  feeType?: "school" | "transport";
 }): Promise<VerifyPaymentResponse> => {
+  const { feeType = "school", ...rest } = params;
   return apiRequest<VerifyPaymentResponse>("/api/payments/verify", {
     method: "POST",
     body: {
-      ...params,
-      feeType: "school"
+      ...rest,
+      feeType
     }
   });
 };

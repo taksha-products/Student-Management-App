@@ -22,6 +22,9 @@ import type { FeePaymentRow, ParentChild, StudentFeeLedgerView } from "../../../
 
 interface ChildDue extends ParentChild {
   outstanding?: number;
+  schoolOutstanding?: number;
+  busOutstanding?: number;
+  monthlyTransportFee?: number | null;
 }
 
 interface ReceiptRow extends FeePaymentRow {
@@ -52,16 +55,34 @@ export default function PaymentsScreen() {
         const year = child.academicYear
           ? `?academicYear=${encodeURIComponent(child.academicYear)}`
           : "";
-        const [fees, payments] = await Promise.all([
+        const [fees, payments, transportFees] = await Promise.all([
           apiRequest<{ data: StudentFeeLedgerView }>(
             `/api/parent/children/${child._id}/fees${year}`
           ).catch(() => null),
           apiRequest<{ data: FeePaymentRow[] }>(
             `/api/parent/children/${child._id}/payments`
-          ).catch(() => null)
+          ).catch(() => null),
+          apiRequest<{
+            data: {
+              monthlyTransportFee?: number | null;
+              dues: Array<{ balance: number }>;
+            };
+          }>(`/api/parent/children/${child._id}/transport-fees${year}`).catch(() => null)
         ]);
+        const schoolOutstanding = fees?.data.summary.outstandingBalance ?? 0;
+        const busOutstanding =
+          transportFees?.data.dues.reduce((s, d) => s + (d.balance || 0), 0) ?? 0;
+        const monthlyTransportFee =
+          transportFees?.data.monthlyTransportFee ?? child.transport?.monthlyTransportFee ?? null;
         return {
-          child: { ...child, outstanding: fees?.data.summary.outstandingBalance },
+          child: {
+            ...child,
+            schoolOutstanding,
+            busOutstanding,
+            monthlyTransportFee,
+            outstanding:
+              fees || transportFees ? schoolOutstanding + busOutstanding : undefined
+          },
           rows: (payments?.data ?? []).map((payment) => ({
             ...payment,
             childName: child.name,
@@ -173,7 +194,7 @@ export default function PaymentsScreen() {
             </Card>
           </View>
 
-          <Text style={styles.section}>Pay school fees</Text>
+          <Text style={styles.section}>Pay fees</Text>
           {children.length === 0 ? (
             <Card>
               <Text style={styles.muted}>No children linked to this account.</Text>
@@ -207,6 +228,14 @@ export default function PaymentsScreen() {
                           ? `${formatINR(due)} due`
                           : "All fees paid"}
                     </Text>
+                    {(child.busOutstanding ?? 0) > 0 || (child.monthlyTransportFee ?? 0) > 0 ? (
+                      <Text style={styles.payEyebrow} numberOfLines={1}>
+                        School {formatINR(child.schoolOutstanding ?? 0)} ·{" "}
+                        {(child.busOutstanding ?? 0) > 0
+                          ? `Bus ${formatINR(child.busOutstanding ?? 0)} due`
+                          : `Bus ${formatINR(child.monthlyTransportFee ?? 0)}/mo`}
+                      </Text>
+                    ) : null}
                     <View style={styles.moreRow}>
                       <Text style={styles.moreText}>Pay now</Text>
                       <Ionicons name="arrow-forward" size={15} color="#52525B" />

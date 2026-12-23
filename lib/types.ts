@@ -22,7 +22,11 @@ export interface ChildTransport {
   busNumber?: string;
   routeName?: string;
   monthlyTransportFee?: number;
+  /** Fixed school end of the route (bus route source; "School" by default). */
+  schoolLabel?: string;
+  /** Student's stop: morning pickup. */
   pickupStop?: string;
+  /** Evening drop; same as the pickup stop unless a different stop was set. */
   dropStop?: string;
   /** Org has GPS + parent portal; child can open live map when true. */
   trackingEnabled?: boolean;
@@ -110,4 +114,33 @@ export interface DueItem {
   balance: number;
   dueDate?: string;
   status: string;
+}
+
+export interface PublishedExamSubjectRow {
+  subject: string;
+  marksObtained: number | null;
+  maxMarks: number;
+  passMarks: number;
+  attendanceStatus: "present" | "absent" | "exempt";
+  gradeLetter: string;
+  passed: boolean | null;
+  remarks?: string;
+}
+
+export interface PublishedExamResult {
+  examId: string;
+  examName: string;
+  examType: string;
+  term?: string;
+  totalObtained: number;
+  totalMax: number;
+  percentage: number;
+  overallGrade: string;
+  passedAll: boolean;
+  subjects: PublishedExamSubjectRow[];
+}
+
+export interface ChildMarksResponse {
+  academicYear: string;
+  exams: PublishedExamResult[];
 }
