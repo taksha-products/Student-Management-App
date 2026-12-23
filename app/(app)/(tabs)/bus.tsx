@@ -232,7 +232,7 @@ export default function BusScreen() {
                       </Text>
                       <Text style={styles.tileSub} numberOfLines={2}>
                         {bus?.busNumber
-                          ? `Pickup: ${bus.pickupStop ?? "—"}`
+                          ? `Stop: ${bus.pickupStop ?? "—"}`
                           : "No bus assigned"}
                       </Text>
                     </Pressable>

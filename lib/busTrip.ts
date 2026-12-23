@@ -21,6 +21,34 @@ const hourInSchoolZone = (nowMs: number): number => {
 export const tripAt = (nowMs: number): BusTrip =>
   hourInSchoolZone(nowMs) < DROP_RUN_STARTS_HOUR ? "pickup" : "drop";
 
+const DEFAULT_SCHOOL_LABEL = "School";
+
+export interface TripLegs {
+  school: string;
+  /** Student's stop for the morning pickup. */
+  pickup: string;
+  /** Student's stop for the evening drop (same as pickup unless set differently). */
+  eveningDrop: string;
+}
+
+/**
+ * Morning: student's stop → school. Evening: school → student's stop.
+ * The school is fixed; older records that stored the school as the drop fall back to the pickup.
+ */
+export const tripLegs = (
+  transport: { schoolLabel?: string; pickupStop?: string; dropStop?: string } | null | undefined
+): TripLegs => {
+  const school = transport?.schoolLabel?.trim() || DEFAULT_SCHOOL_LABEL;
+  const pickup = transport?.pickupStop?.trim() || "";
+  const drop = transport?.dropStop?.trim() || "";
+  const dropIsSchool = !drop || drop.toLowerCase() === school.toLowerCase();
+  return {
+    school,
+    pickup: pickup || "—",
+    eveningDrop: dropIsSchool ? pickup || "—" : drop
+  };
+};
+
 export interface TripStop {
   label: string;
   name: string;
